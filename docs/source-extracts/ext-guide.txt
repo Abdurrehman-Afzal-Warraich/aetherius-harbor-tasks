@@ -1,0 +1,73 @@
+﻿Aetherius Coding Tasks
+1. Overview & Sourcing Requirements
+Vendors are contracted to deliver high-quality, self-contained test generation task bundles across five major programming languages. All submitted tasks must represent authentic, professional engineering challenges.
+1.1 Language & Volume Distribution
+Each contracted batch must adhere to the following target language distribution:
+
+Python: 35%
+Go: 25%
+Java / Kotlin: 20%
+C++ (C++17/C++20): 10%
+TypeScript / JavaScript: 10%
+1.2 Repository Sourcing & License Restrictions
+Permissible Licenses: Tasks must be mined exclusively from open-source repositories licensed under MIT, Apache-2.0, or BSD. Repositories under GPL, AGPL, or proprietary licenses are strictly forbidden.
+Codebase Maturity: Candidate repositories must be actively maintained, possess an existing deterministic test runner (e.g., pytest, go test, JUnit 5, CTest, Jest), and contain non-trivial architectural complexity (Cyclomatic Complexity >= 15 in the target module).
+
+
+Task Type 1 (0-1 task unix tool)
+Select a standard unix tool 
+It should not be in the blocklist
+Unix system tools are typically found in the /usr/bin directory on unix systems
+It should be a standard tool present on a majority of unix systems
+The more complex the tool, the better
+Create unit tests for the tool
+Each unit test should consist of (a) an input for the tool (b) expected stdout (string) (c) expected stderr (string) (d) expected exit code (integer)
+Unit tests should cover 20 - 100 distinct cases
+If the tool is too simple to require this many tests, make the tests exhaustive
+Each unit tests should be independent of all other tests
+
+
+
+Task Type 2 (SWE Tasks)
+2a. TestBench Task Taxonomy (The 4 Task Archetypes)
+Vendors must collect and categorize tasks across four distinct test engineering archetypes. Each deliverable bundle must be labeled with one of the following categories:
+
+pie title Required Task Category Allocation
+    "Type I: From-Scratch Module Suites" : 25
+    "Type II: Bug Reproduction & Regression Suites" : 35
+    "Type III: Hermetic Service & Mocking Suites" : 25
+    "Type IV: Refactoring & Invariant Suites" : 15
+2.1 Type I: From-Scratch Module & Utility Testing (25% Volume)
+Objective: Evaluate an agent's ability to synthesize a complete unit test suite for a standalone algorithmic utility, data structure, or library module from scratch.
+Vendor Mining Methodology: Identify an existing complex module (e.g., custom JSON parser, rate limiter, regex engine, concurrent queue, or CLI utility). Remove all existing unit tests from the delivered repository snapshot so the agent starts from a clean slate.
+Key Focus: Equivalence partitioning, boundary value analysis, exception verification, and 100% branch coverage.
+2.2 Type II: Bug Reproduction & Regression Suites (35% Volume - SWE-Bench Style)
+Objective: Evaluate an agent's ability to operate inside a large production repository to reproduce a reported bug by writing a deterministic regression test suite.
+Vendor Mining Methodology: Mine merged Pull Requests (PRs) in major production repositories (e.g., Django, scikit-learn, sympy, kubernetes, spring-boot) that fix a documented bug AND include test additions/modifications.
+Key Focus: Root-cause isolation, precise state setup, and regression locking without modifying application logic.
+2.3 Type III: Hermetic Service, RPC & Mocking Suites (25% Volume)
+Objective: Evaluate an agent's ability to test service boundaries that interact with external databases, network RPCs, filesystem I/O, or system clocks.
+Vendor Mining Methodology: Source modules where naive testing fails due to external dependencies. The required test suite must utilize dependency injection, test doubles, custom stubs, or in-memory testbenches (e.g., SQLite in-memory, fake clocks) to achieve total isolation.
+Key Focus: Mock signature verification, interface contract fidelity, and zero network/timing flakiness.
+2.4 Type IV: Refactoring & Invariant-Locking Suites (15% Volume)
+Objective: Evaluate an agent's ability to author "safety-net" characterization tests for legacy or complex code slated for refactoring.
+Vendor Mining Methodology: Source complex legacy modules with incomplete test coverage. The reference test suite must assert all existing behavioral invariants, edge cases, and side effects so that future refactoring can proceed safely.
+Key Focus: Deep behavioral characterization and state-space exploration.
+
+
+2b. Broad Agentic Tasks
+These are tasks where the prompt asks for changes other than testing of an existing module. This could be a refactor, a new feature, or a bug fix, along with new tests. They will be graded on a golden test suite written by the rater and a rubric to allow for partial credit.
+
+Task Type 3 (0-1 task app-cli)
+tasks as AppCLIBench where we could pick
+1) uberCLI, twitterCLI, redditCLI as pilot tasks
+2) Let's have these in python and C++ for now.
+3) Grading will be done on tests matching behaviors against the golden implementation
+4) Include design followups and tests
+Difficulty Checks
+Antigravity UI with gemini 3.5 Flash and gemini 3.1 pro should have less than 50% correctness
+Record codex/claude code responses
+Task should have 100 or more golden tests that the agent should pass to get a perfect score. Should have the option of partial grading.
+Every task should have a golden plan for execution
+
+

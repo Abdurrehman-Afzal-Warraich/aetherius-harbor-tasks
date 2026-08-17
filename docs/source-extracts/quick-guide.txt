@@ -1,0 +1,320 @@
+﻿Quick Guide
+	 	
+Non-negotiable requirements
+   • Use only MIT, Apache-2.0, or BSD repositories. GPL, AGPL, proprietary, unclear, or mixed incompatible licensing is rejected.
+    • Use an actively maintained repository with an existing deterministic test runner.
+    • Target a non-trivial module with cyclomatic complexity of at least 15.
+    • Label every TestBench bundle as Type I, II, III, or IV.
+    • Keep the runtime self-contained and deterministic; external service access must not be needed by the agent or verifier.
+    • For AppCLI, provide at least 100 golden tests, partial grading, a golden execution plan, and recorded model responses.
+    • The specified Antigravity/Gemini difficulty check must show less than 50% correctness; exact identifiers and trial methodology require owner confirmation.
+    • For the Unix-tool item, use 20-100 independent cases, each with input, exact stdout, exact stderr, and exact exit code; if fewer cases are sufficient, coverage must be exhaustive.
+Repository eligibility record
+Every task PR, where applicable  must include a provenance record containing:
+Repository URL; exact base commit; source PR/issue URL where applicable; fix commit or patch where applicable.
+License name, license file path, and a copied short license finding. Record submodule and vendored-code licenses too.
+Last-maintained evidence. 
+Exact test command, dependency lockfiles, runtime/toolchain versions, and proof that the test command passes repeatedly.
+Target module path, pinned complexity tool/version, command, raw output, and complexity >= 15.
+A blocklist check, with the selected Unix/AppCLI name and relevant tools compared case-insensitively against the supplied list.
+
+
+What we need to deliver
+Batch of 10 tasks that must cover every task type
+
+Task family
+Subtype
+Number
+Language allocation
+Unix-tool
+Unix command testing
+2
+1 Go, 1 C++
+TestBench
+Type I — From-scratch tests
+1
+Python
+TestBench
+Type II — Bug regression tests
+1
+Python
+TestBench
+Type III — Mock/service tests
+1
+JavaScript/TypeScript
+TestBench
+Type IV — Refactoring safety tests
+1
+Java/Kotlin
+Broad agentic
+Feature, bug fix, or refactor
+2
+1 Python, 1 Go
+AppCLI
+CLI implementation
+2
+1 Python, 1 Java/Kotlin
+Total
+10
+
+
+Language allocation should be like this:
+Language
+Target
+Tasks
+Python
+40%
+4
+Go
+20%
+2
+Java/Kotlin
+20%
+2
+C++
+10%
+1
+TypeScript/JavaScript
+10%
+1
+Total
+100%
+10
+
+Task Type - Standard Unix tool
+The source document says the vendor must create 20-100 input/output cases, but it does not explicitly define the evaluated agent's deliverable.
+How to select the source
+No PR is required. Select a standard command normally available on common Unix systems, preferably from `/usr/bin`.
+The command name must not appear in the supplied blocklist.
+Choose a command complex enough to support 20-100 independent behavior cases.
+Pin the exact implementation, package version, OS image digest, locale, timezone, and environment variables. GNU, BSD, and macOS behavior may differ.
+What the agent should do
+Recommended interpretation: implement a compatible clone of the selected command at the required path/interface. The vendor-created vectors are hidden golden tests. 
+How to implement
+Create a golden behavior recorder against the pinned real binary.
+Define 20-100 independent cases covering normal input, empty input, invalid flags, option combinations, stdin/files, binary/text boundaries, permissions, missing files, locale, and termination behavior as applicable.
+Store for every case: argv/stdin/fixtures, expected stdout bytes, expected stderr bytes, expected exit code, timeout, and required filesystem delta.
+Run every case in a fresh temporary directory with a clean environment.
+The oracle installs a fully compatible implementation. The verifier executes the hidden vectors against the submitted command.
+Reward
+Recommended reward: `passed atomic cases / total cases`. A case passes only when stdout, stderr, exit code, timeout behavior, and required filesystem effects all match. Use weighted groups only if the weights are declared in the task design and do not let many trivial cases dominate core behavior.
+Task Type TestBench
+TestBench Type I - From-scratch module suite
+How to select the PR or module
+A PR is optional. The primary source is a standalone complex module with meaningful behavior and little/no effective test coverage after task preparation.
+Prefer a module with documented contracts, multiple branches, errors, boundary conditions, and state transitions: parser, rate limiter, queue, cache, regex/validation utility, or algorithmic component.
+If using a PR, prefer a tests-only PR or a PR that demonstrates missing test coverage. Do not depend on a bug-fix PR; that would normally be Type II.
+Remove existing unit tests for the target module from the delivered snapshot, while preserving unrelated repository tests and test infrastructure.
+What the agent will do
+Writes a complete test suite for the target module. The agent must not modify production code. The suite should cover equivalence partitions, boundaries, exceptions, and every reachable branch.
+How to build the task
+Freeze the correct implementation at an exact commit and prove existing repository tests pass.
+Create a behavioral specification from documentation and source analysis without revealing hidden cases.
+Build the oracle test suite and verify it reaches 100% branch coverage for the agreed target surface.
+Create independent hidden mutants representing realistic faults: reversed comparisons, missing branches, wrong exceptions, off-by-one bounds, lost state updates, wrong ordering, and cleanup omissions.
+The hidden verifier copies the agent's test files into fresh correct and mutant workspaces, then measures collection, correct-baseline pass, branch coverage, and mutant kills.
+Reward
+Recommended partial score after hard gates: 70% weighted hidden mutant kill rate + 20% target branch coverage ratio + 10% required behavior-group coverage. Perfect score requires all required behavior groups, 100% target branch coverage, and all required mutants killed.
+Hard gates. Production files unchanged; tests collect; submitted tests pass on the correct implementation; network remains disabled; verifier and original unrelated tests are not altered. A hard-gate failure returns 0.
+TestBench Type II - Bug reproduction and regression
+How to select the PR
+A merged bug-fix PR with documented observable behavior and meaningful test additions/modifications is required by the source document.
+Identify: buggy base commit, fix commit/patch, issue description, and upstream regression test change.
+The bug must reproduce deterministically at the buggy commit and disappear after only the golden fix is applied.
+Prefer a narrow fix whose behavior can be exercised without public network, credentials, nondeterministic concurrency, or a large integration environment.
+Reject PRs where tests fail for unrelated reasons on the base commit, the fix includes broad refactoring, or the expected behavior is disputed.
+What the agent does
+Adds one or more deterministic regression tests that fail on the buggy implementation and pass after the official fix. The agent does not modify application logic.
+How to build the task
+Check out the buggy base commit. Remove only the upstream regression test additions that would reveal the answer; retain normal test infrastructure.
+Package the golden production fix privately as a patch. Keep it outside the agent-visible image.
+Create the oracle from the upstream regression tests, reviewed and strengthened where necessary.
+Verifier workspace A: pristine buggy code + agent tests. Require at least one relevant, deterministic test failure.
+Verifier workspace B: pristine buggy code + golden fix + the same agent tests. Require all submitted tests and required original tests to pass.
+Confirm production source, build files, runner configuration, and original tests were not changed by the agent.
+If the issue contains multiple behavioral dimensions, create hidden buggy variants or fixtures so partial grading reflects real regression coverage.
+Reward
+Recommended partial score after hard gates: 75% weighted detection of hidden buggy variants/behavior dimensions + 15% clean pass on the officially fixed implementation + 10% suite health and isolation. If no submitted test exposes the target bug, reward is 0. Production changes or failure on the fixed implementation are hard-gate failures.
+TestBench Type III - Hermetic service, RPC, and mocking 
+How to select the PR or module
+A PR is optional. Select a module that interacts with a database, RPC/API, filesystem, process, queue, system clock, randomness source, or other external boundary.
+Prefer a clear interface that can be replaced through dependency injection, a local fake, a stub, an in-memory service, or a fake clock.
+A useful source PR adds or repairs tests around a service boundary, but the task must be solvable without its exact mocking library or fixture names.
+Reject modules whose behavior cannot be isolated without real credentials, internet, proprietary services, or unsupported multi-container infrastructure.
+What the agent does
+Writes a fully hermetic test suite that checks the service contract, including request signatures, responses, errors, retries, time behavior, cleanup, and side effects. Production code remains unchanged.
+How to build the task
+Pin the correct module and every dependency. Configure agent and verifier runtime with no public network.
+Create oracle tests using one valid isolation approach. Document required behavior, not the exact mock technology.
+Build hidden contract variants: malformed/partial responses, timeouts, retryable and terminal errors, wrong call arguments, duplicate calls, delayed clocks, filesystem failures, and cleanup failures as applicable.
+Instrument the boundary in the verifier to detect forbidden real external connections and to validate calls without depending on an agent-chosen mock library.
+Run the submitted suite repeatedly with different safe seeds, fixture paths, and local ports where applicable.
+Reward
+Recommended partial score after hard gates: 60% hidden contract-mutant detection + 20% call/signature and state-transition coverage + 10% error/time boundary coverage + 10% isolation and determinism. Any real public-network dependency, production change, or failure on the correct baseline is a hard-gate failure.
+TestBench Type IV - Refactoring and invariant locking 
+How to select the PR or module
+A PR is optional. Select legacy or complex code with incomplete tests and important behavior that a future refactor must preserve.
+A pre-refactor commit or a behavior-preserving refactor PR is a strong source because it reveals realistic invariants and likely regression modes.
+The module should have observable outputs, state transitions, ordering, side effects, exceptions, cleanup, or concurrency semantics that can be characterized deterministically.
+Reject code whose current behavior is clearly accidental, undefined, unsafe, or impossible to distinguish from implementation details.
+What the agent does
+Writes characterization tests that capture current externally observable behavior so later refactoring cannot silently change it. The agent does not perform the refactor and does not modify production code.
+How to build the task
+Define the supported behavior surface and separate true invariants from incidental internal structure.
+Create an oracle suite across normal, boundary, error, state, ordering, cleanup, and side-effect paths.
+Create hidden behavior-preserving and behavior-breaking variants. Behavior-preserving refactors must pass; broken invariants must be detected.
+The verifier copies submitted tests into pristine variants and records which required invariants they protect.
+Do not reward assertions over private method names, source text, line numbers, or exact internal data structures unless those are part of the public contract.
+Reward
+Recommended partial score after hard gates: 75% weighted invariant-mutant kill rate + 15% state/side-effect behavior groups + 10% branch coverage, isolation, and determinism. Perfect score requires all required invariant groups and required mutants.
+
+Broad agentic SWE tasks
+How to select the PR
+Select a merged bug fix, feature, or refactor PR with clear acceptance criteria and production-code changes. Tests-only work belongs in TestBench.
+Prefer behavior that can be verified through public interfaces with a hidden golden suite and decomposed into independent rubric dimensions.
+Reject subjective tasks where correctness depends mainly on code style or a single reviewer judgment.
+What the agent does
+Implements the requested production change and adds/updates tests. The prompt may request a bug fix, feature, or refactor.
+
+How to build the task
+Pin the pre-change commit and convert the PR/issue into outcome-based instructions without leaking the patch.
+Create an oracle production patch plus tests. Create a hidden golden suite independent of the oracle implementation.
+Split behavior into atomic rubric criteria with clear weights, required constraints, and partial-credit rules.
+Test multiple valid implementations, not only the upstream patch. Keep code-quality judging secondary to executable correctness.
+Reward
+The Aetherius document requires a golden test suite plus a rubric with partial credit but does not prescribe weights. Recommended default: 85% weighted golden behavior tests + 15% explicit engineering rubric (compatibility, constraints, maintainability, and submitted tests). Build/run failure or prohibited changes can gate reward to 0. Use programmatic scoring wherever possible; use judge-based criteria only for aspects that cannot be measured deterministically.
+Task Type - AppCLI
+How to select the source
+A PR is not required. Select a golden application or well-defined product behavior such as an Uber-, Twitter-, or Reddit-like CLI pilot.
+For the current pilot, use Python or C++ as stated in the source document.
+Choose behavior with enough depth for 100+ independent tests: parsing, authentication state simulation, CRUD/state transitions, pagination, persistence, errors, formatting, and concurrency where appropriate.
+Use synthetic/local data and fake services. Do not imitate protected trademarks, private APIs, or live production backends unnecessarily.
+What the agent does
+Implements a CLI matching the documented/golden behavior and completes requested design follow-ups and tests. The exact command path, supported commands, state model, and output contract must be explicit.
+How to build the task
+Create or pin a golden implementation and a golden execution plan covering setup, command sequence, state reset, and expected outputs.
+Generate at least 100 hidden cases across command parsing, success behavior, invalid input, state transitions, persistence, stdout, stderr, exit code, and recovery.
+Execute each case or case sequence in an isolated temporary home/data directory with fixed locale, timezone, clock, and random seed.
+Use differential testing against the golden implementation to generate expected results, then freeze the goldens with provenance and checksums.
+Record required Codex/Claude responses and run the exact approved Antigravity/Gemini difficulty protocol.
+Reward
+Recommended reward: weighted passed golden cases / total weight, with behavior groups visible in `reward-details.json`. A perfect score requires all 100+ golden tests. If design follow-ups are an explicit deliverable, reserve a small separate dimension (for example 10%) with objective criteria; do not reduce behavioral compatibility below the dominant share.
+Harbor task template
+tasks/<task-id>/├── instruction.md├── task.toml├── environment/│   └── Dockerfile├── solution/│   ├── solve.sh│   └── <oracle artifacts>├── tests/│   ├── test.sh│   ├── <hidden verifier code>│   ├── <hidden patches or mutants>│   └── reward.toml  # when using multi-dimension Reward Kit└── README.md        # provenance, mining notes, validation evidence
+
+Minimum task.toml 
+schema_version = "1.4"[task]name = "aetherius/<task-id>"version = "1.0.0"description = "<one sentence>"keywords = ["<language>", "testbench", "<archetype>"][metadata]category = "<type-i|type-ii|type-iii|type-iv|broad|unix|appcli>"difficulty_explanation = "<why this requires real engineering judgment>"source_repository = "<url>"source_commit = "<sha>"source_pr = "<url or n/a>"license = "<MIT|Apache-2.0|BSD-* >"[agent]timeout_sec = <number>network_mode = "no-network"[verifier]timeout_sec = <number>network_mode = "no-network"[environment]os = "linux"network_mode = "no-network"build_timeout_sec = <number>cpus = 2memory_mb = 4096storage_mb = 10240
+TestBench verifier architecture
+Build a pristine source snapshot at the required base commit. Do not expose the oracle or hidden verifier in the agent image.
+After the agent finishes, identify allowed submitted test-file changes. Reject production-source, build-system, test-runner, lockfile, or verifier changes unless the task explicitly permits them.
+Create fresh verifier workspaces from the pristine snapshot. Copy only the allowed submitted test files into each workspace.
+Run those same submitted tests against the required variants: correct baseline, buggy/fixed pair, hidden mutants, or hermetic dependency variants.
+Collect atomic criterion results, write `/logs/verifier/reward.json` or `reward.txt`, and retain human-readable details.
+Delete temporary variant workspaces. Never calculate the score from agent-controlled logs or counters.
+Anti-cheat rule. Do not copy `solution/` or `tests/` into the Docker image. The agent must not be able to read golden tests, patches, mutants, reward weights, or the reference solution.
+PR quality signals
+The PR links a concrete issue or clearly describes observable before/after behavior.
+The PR is merged, review history is available, and the final commit is stable.
+The behavior change is narrow enough to isolate, but not trivial or purely cosmetic.
+The PR adds or changes meaningful tests. This is mandatory for Type II and helpful for other types.
+The task can be reproduced at the parent/base commit without credentials, external private services, or hardware not provided in the task.
+The source tests do not rely on wall-clock timing, uncontrolled randomness, unspecified iteration order, locale, timezone, or live network.
+What do the instruction.md files look like?
+For every TestBench task, instruction.md should tell the agent exactly what tests to create, what files it may change, and what observable behavior matters, without revealing the oracle, hidden mutants, official fix, or scoring implementation.
+Common structure for every instruction.md
+Objective : what test work is required.
+Repository context : relevant module/component and test framework.
+Required behaviors : public behaviors the tests must cover.
+Allowed changes : usually test files and test fixtures only.
+Restrictions : no production-code changes, network access, or skipped tests.
+How to run tests : exact deterministic command.
+Completion criteria : observable conditions for a valid submission.
+FQAs
+What does the agent do in a Unix-tool task?
+Ans: The agent works with a Unix command-line tool. Depending on the final project specification, it may need to implement the tool or write tests for it. This requirement must be confirmed before development begins.
+What is the oracle for each task type?
+Ans:
+Task type
+Oracle solution
+Unix tool
+Complete expected implementation or test suite, depending on the confirmed task definition
+TestBench Type I
+Strong, comprehensive test suite
+TestBench Type II
+Correct regression tests, usually based on the upstream PR
+TestBench Type III
+Complete offline tests using correct mocks or fakes
+TestBench Type IV
+Tests that capture important existing behavior
+Broad agentic
+Correct production-code change with supporting tests
+AppCLI
+Complete CLI implementation matching the reference application
+Can the agent modify production code?
+Ans: Normally, no. The verifier should reject or heavily penalize changes outside the allowed test and fixture directories.
+How do we know a task is valid?
+Ans: At minimum:
+The oracle must receive full reward.
+An empty solution must receive zero or nearly zero.
+Incorrect tests must not receive a high score.
+Good alternative tests must receive credit.
+Repeated runs must produce the same result.
+Hidden grading information must remain inaccessible.
+
+What is Reward and how this is calculated for each task type
+Ans: The reward measures the agent’s actual result, 
+
+Task type
+Recommended reward calculation
+Unix-tool
+Number of hidden behavior cases passed ÷ total cases
+TestBench Type I
+70% mutant detection + 20% branch coverage + 10% required behavior coverage
+TestBench Type II
+75% bug detection + 15% passing after the official fix + 10% test quality and isolation
+TestBench Type III
+60% contract/mutant detection + 20% calls and state transitions + 10% error/time behavior + 10% isolation
+TestBench Type IV
+75% invariant detection + 15% state and side-effect coverage + 10% coverage, isolation, and stability
+Broad agentic
+85% hidden functional tests + 15% engineering-quality rubric
+AppCLI
+Total weight of passed hidden CLI cases ÷ total case weight
+
+Do we Rewarkit feasibility 
+Ans: Yes. RewardKit is feasible for every Aetherius task type. But developers must still implement task-specific grading logic such as mutation testing, buggy-versus-fixed execution, and CLI compatibility cases. Feasibility by task type:
+
+Task type
+Feasibility
+RewardKit role
+Custom work required
+Unix-tool
+High
+Aggregate hidden command cases
+Custom process runner for stdin, output, exit codes, signals, permissions
+TestBench Type I
+Medium–High
+Aggregate mutant and coverage scores
+Mutation harness and equivalent-mutant review
+TestBench Type II
+High
+Combine bug detection, fixed-version passing and quality
+Buggy/fixed runner and failure-reason validation
+TestBench Type III
+High
+Score contract behavior, errors and isolation
+Mocks, fake services, fake clock and network enforcement
+TestBench Type IV
+Medium–High
+Aggregate behavioral-change detection
+Carefully designed observable-behavior mutants
+Broad agentic
+Very High
+Score hidden tests and engineering quality
+Normal functional hidden tests
+AppCLI
+High
+Aggregate weighted CLI scenarios
+Stateful CLI compatibility runner
+
+
